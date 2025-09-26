@@ -1,6 +1,7 @@
 package controller;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.List;
 import model.*;
 import service.*;
 import view.*;
@@ -35,6 +36,16 @@ public class MainController {
         this.view = view;
         this.service = service;
         bind(); // Configura los listeners de eventos
+        init(); // Inicializacion adicional
+    }
+    
+    /**
+     * Inicialización del controlador
+     */
+    private void init(){
+        // Mostrar el panel de agregar por defecto al iniciar
+        view.mostrarPanel("AGREGAR");
+        view.getFormPanel().clear();
     }
     
     /**
@@ -42,12 +53,73 @@ public class MainController {
      * Vincula los componentes de UI con sus respectivos manejadores
      */
     private void bind() {
-        // “Agregar” solo muestra el formulario (ya visible) y guarda
-        PeliculaFormPanel form = view.getFormPanel();
-        view.getBtnAgregar().addActionListener(e -> form.requestFocusInWindow());
+        // Navegación entre paneles
         
-        // El botón "Guardar" ejecuta la acción de guardado
-        form.getBtnGuardar().addActionListener(e -> onSave());
+        // Botón "Agregar" - Mostrar panel de agregar película
+        view.getBtnAgregar().addActionListener(e -> {
+            view.mostrarPanel("AGREGAR");
+            view.getFormPanel().clear();
+        });
+        
+        // Botón "Modificar" - Mostrar panel de modificar película
+        view.getBtnModificar().addActionListener(e -> {
+            view.mostrarPanel("MODIFICAR");
+            view.getModificarPanel().limpiarFormulario();
+            System.out.println("Navegando a panel: ELIMINAR");
+        });
+        
+        // Botón "Eliminar" - Mostrar panel de eliminar película
+        view.getBtnEliminar().addActionListener(e -> {
+            view.mostrarPanel("ELIMINAR");
+            view.getEliminarPanel().limpiarFormulario();
+        });
+
+        // Agregar película
+        view.getFormPanel().getBtnGuardar().addActionListener(e -> onSave());
+        
+        // Modificar película
+        ModificarPeliculaPanel modPanel = view.getModificarPanel();
+        
+        // Botón "Buscar" en el panel de modificar
+        modPanel.getBtnBuscar().addActionListener(e -> onBuscarModificar());
+        
+        // Botón "Guardar Cambios" en el panel de modificar
+        modPanel.getBtnGuardar().addActionListener(e -> onModificar());
+        
+        // Botón "Limpiar Formulario" en el panel de modificar
+        modPanel.getBtnLimpiar().addActionListener(e -> {
+            modPanel.limpiarFormulario();
+            JOptionPane.showMessageDialog(view, "Formulario limpiado", "Información", 
+                JOptionPane.INFORMATION_MESSAGE);
+        });
+        
+        // Botón "Limpiar Búsqueda" en el panel de modificar
+        modPanel.getBtnLimpiarBusqueda().addActionListener(e -> {
+            modPanel.limpiarBusqueda();
+            System.out.println("Búsqueda limpiada en panel MODIFICAR");
+        });
+        
+        // Eliminar película
+        EliminarPeliculaPanel delPanel = view.getEliminarPanel();
+        
+        // Botón "Buscar por ID" en el panel de eliminar
+        delPanel.getBtnBuscar().addActionListener(e -> onBuscarEliminar());
+        
+        // Botón "Eliminar Película" en el panel de eliminar
+        delPanel.getBtnEliminar().addActionListener(e -> onEliminar());
+        
+        // Botón "Limpiar Formulario" en el panel de eliminar
+        delPanel.getBtnLimpiar().addActionListener(e -> {
+            delPanel.limpiarFormulario();
+            JOptionPane.showMessageDialog(view, "Formulario limpiado", "Información", 
+                JOptionPane.INFORMATION_MESSAGE);
+        });
+        
+        // Botón "Limpiar Búsqueda" en el panel de eliminar
+        delPanel.getBtnLimpiarBusqueda().addActionListener(e -> {
+            delPanel.limpiarBusqueda();
+            System.out.println("Búsqueda limpiada en panel ELIMINAR");
+        });
     }
     
     /**
@@ -62,8 +134,19 @@ public class MainController {
      */
 
     private void onSave() {
+        if (saving.get()) return;
+        saving.set(true);
+        
         PeliculaFormPanel form = view.getFormPanel();
         try {
+            System.out.println("Iniciando proceso de guardado de película...");
+            
+            // Validar campos obligatorios
+            if (form.getTitulo().isEmpty() || form.getDirector().isEmpty()) {
+                JOptionPane.showMessageDialog(view, "Título y Director son campos obligatorios.", "Error", 
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
             // Convierte el género de String a Enum
             Genero genero = Genero.valueOf(form.getGenero());
             
@@ -94,6 +177,170 @@ public class MainController {
         } finally {
             // Libera el flag de guardado
             saving.set(false);
+        }
+    }
+    
+    private void onBuscarModificar() {
+        ModificarPeliculaPanel panel = view.getModificarPanel();
+        String busqueda = panel.getTextoBusqueda();
+        
+        if (busqueda.isEmpty()) {
+            JOptionPane.showMessageDialog(view, "Ingrese un título para buscar.", "Error", 
+                JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        try {
+            List<Pelicula> resultados = service.findByTitle(busqueda);
+            
+            if (resultados.isEmpty()) {
+                JOptionPane.showMessageDialog(view, "No se encontraron películas con ese título.", 
+                    "Búsqueda", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            
+            if (resultados.size() == 1) {
+                // Un solo resultado, cargar directamente
+                panel.cargarPelicula(resultados.get(0));
+                JOptionPane.showMessageDialog(view, "Película encontrada y cargada.", "Éxito",
+                    JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                // Múltiples resultados, mostrar selección
+                String[] opciones = resultados.stream()
+                    .map(p -> p.getId() + " - " + p.getTitulo() + " (" + p.getAnio() + ")")
+                    .toArray(String[]::new);
+                
+                String seleccion = (String) JOptionPane.showInputDialog(view,
+                    "Seleccione la película a modificar:",
+                    "Múltiples resultados",
+                    JOptionPane.QUESTION_MESSAGE,
+                    null,
+                    opciones,
+                    opciones[0]);
+                
+                if (seleccion != null) {
+                    int idSeleccionado = Integer.parseInt(seleccion.split(" - ")[0]);
+                    Pelicula seleccionada = resultados.stream()
+                        .filter(p -> p.getId() == idSeleccionado)
+                        .findFirst()
+                        .orElse(null);
+                    
+                    if (seleccionada != null) {
+                        panel.cargarPelicula(seleccionada);
+                    }
+                }
+            }
+        } catch(Exception ex){
+            JOptionPane.showMessageDialog(view, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void onModificar() {
+        ModificarPeliculaPanel panel = view.getModificarPanel();
+        
+        try {
+            // Validar campos obligatorios
+            if (panel.getTitulo().isEmpty() || panel.getDirector().isEmpty()) {
+                JOptionPane.showMessageDialog(view, "Título y Director son campos obligatorios.", "Error", 
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            if (panel.getPeliculaId() == null) {
+                JOptionPane.showMessageDialog(view, "No hay película cargada para modificar.", "Error",
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            Genero genero = Genero.valueOf(panel.getGenero());
+            
+            Pelicula p = new Pelicula(
+                panel.getPeliculaId(),
+                panel.getTitulo(),
+                panel.getDirector(),
+                panel.getAnio(),
+                panel.getDuracion(),
+                genero
+            );
+            
+            int confirmacion = JOptionPane.showConfirmDialog(view,
+                "¿Está seguro de que desea modificar esta película?\n" +
+                "ID: " + p.getId() + "\n" +
+                "Título: " + p.getTitulo(),
+                "Confirmar modificación",
+                JOptionPane.YES_NO_OPTION);
+            
+            if (confirmacion == JOptionPane.YES_OPTION) {
+                service.update(p);
+                JOptionPane.showMessageDialog(view, "Película modificada exitosamente.", "Éxito",
+                    JOptionPane.INFORMATION_MESSAGE);
+                panel.limpiarFormulario();
+            }
+            
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(view, "Género inválido.", "Error", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(view, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void onBuscarEliminar() {
+        EliminarPeliculaPanel panel = view.getEliminarPanel();
+        String idTexto = panel.getTextoBusquedaId();
+        
+        if (idTexto.isEmpty()) {
+            JOptionPane.showMessageDialog(view, "Ingrese un ID para buscar.", "Error", 
+                JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        try {
+            int id = Integer.parseInt(idTexto);
+            Pelicula pelicula = service.findById(id);
+            panel.cargarPelicula(pelicula);
+            JOptionPane.showMessageDialog(view, "Película encontrada.", "Éxito",
+                JOptionPane.INFORMATION_MESSAGE);
+            
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(view, "ID debe ser un número válido.", "Error", 
+                JOptionPane.ERROR_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(view, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void onEliminar() {
+        EliminarPeliculaPanel panel = view.getEliminarPanel();
+        
+        if (panel.getPeliculaId() == null) {
+            JOptionPane.showMessageDialog(view, "No hay película cargada para eliminar. Busque una película primero.", "Sin película cargada",
+                JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        try {
+            int confirmacion = JOptionPane.showConfirmDialog(view,
+                "¿Esta seguro de que desea ELIMINAR permanentemente esta película?\n" +
+                "ID: " + panel.getPeliculaId() + "\n" +
+                "Título: " + panel.getTitulo() + "\n\n" +
+                "Esta acción no se puede deshacer.",
+                "Confirmar eliminación",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+            
+            if (confirmacion == JOptionPane.YES_OPTION) {
+                service.delete(panel.getPeliculaId());
+                JOptionPane.showMessageDialog(view, "Película eliminada exitosamente.", "Éxito",
+                    JOptionPane.INFORMATION_MESSAGE);
+                
+                panel.limpiarFormulario();
+                System.out.println("Película eliminada: ID= " + panel.getPeliculaId());
+            } else {
+                System.out.println("Eliminación cancelada por el usuario.");
+            }
+            
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(view, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 }

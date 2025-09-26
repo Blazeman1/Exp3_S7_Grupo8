@@ -24,12 +24,16 @@ public class MainFrame extends javax.swing.JFrame {
     // Componentes de la interfaz
     private final JToolBar toolbar = new JToolBar();
     private final JButton btnAgregar = new JButton("Agregar");
-//    private final JButton btnModificar= new JButton("Modificar");
-//    private final JButton btnEliminar = new JButton("Eliminar");
-//    private final JButton btnListar   = new JButton("Listar");
-//    private final JButton btnBuscar   = new JButton("Buscar");
+    private final JButton btnModificar= new JButton("Modificar");
+    private final JButton btnEliminar = new JButton("Eliminar");
+    private final JButton btnListar   = new JButton("Listar");
+    private final JButton btnBuscar   = new JButton("Buscar");
 
     private final PeliculaFormPanel formPanel = new PeliculaFormPanel();
+    private final ModificarPeliculaPanel modificarPanel = new ModificarPeliculaPanel();
+    private final EliminarPeliculaPanel eliminarPanel = new EliminarPeliculaPanel();
+    
+    private final JPanel cardPanel = new JPanel(new CardLayout());
 
     /**
      * Constructor de la ventana principal
@@ -44,19 +48,24 @@ public class MainFrame extends javax.swing.JFrame {
     public MainFrame() {
         super("Gestión Cine Magenta");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(720, 460);
+        setSize(800, 500);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
+        
+        // Configurar panel de cards
+        cardPanel.add(formPanel, "AGREGAR");
+        cardPanel.add(modificarPanel, "MODIFICAR");
+        cardPanel.add(eliminarPanel, "ELIMINAR");
 
         // Toolbar (los no requeridos quedan deshabilitados/comentados)
         toolbar.add(btnAgregar);
-//        toolbar.add(btnModificar);   btnModificar.setEnabled(false); btnModificar.setToolTipText("Disponible en la siguiente entrega");
-//        toolbar.add(btnEliminar);    btnEliminar.setEnabled(false);  btnEliminar.setToolTipText("Disponible en la siguiente entrega");
-//        toolbar.add(btnListar);      btnListar.setEnabled(false);    btnListar.setToolTipText("Disponible en la siguiente entrega");
-//        toolbar.add(btnBuscar);      btnBuscar.setEnabled(false);    btnBuscar.setToolTipText("Disponible en la siguiente entrega");
+        toolbar.add(btnModificar);   btnModificar.setEnabled(true); btnModificar.setToolTipText("Disponible en la siguiente entrega");
+        toolbar.add(btnEliminar);    btnEliminar.setEnabled(true);  btnEliminar.setToolTipText("Disponible en la siguiente entrega");
+        toolbar.add(btnListar);      btnListar.setEnabled(false);    btnListar.setToolTipText("Disponible en la siguiente entrega");
+        toolbar.add(btnBuscar);      btnBuscar.setEnabled(false);    btnBuscar.setToolTipText("Disponible en la siguiente entrega");
 
         add(toolbar, BorderLayout.NORTH);
-        add(formPanel, BorderLayout.CENTER);
+        add(cardPanel, BorderLayout.CENTER);
     }
     
     /**
@@ -64,10 +73,23 @@ public class MainFrame extends javax.swing.JFrame {
      */
     public JButton getBtnAgregar()     { return btnAgregar; }
     
+    public JButton getBtnModificar() { return btnModificar; }
+    public JButton getBtnEliminar() { return btnEliminar; }
+    public JButton getBtnListar() { return btnListar; }
+    public JButton getBtnBuscar() { return btnBuscar; }
+    
     /**
      * @return PeliculaFormPanel Panel del formulario de películas
      */
     public PeliculaFormPanel getFormPanel(){ return formPanel; }
+    
+    public ModificarPeliculaPanel getModificarPanel() { return modificarPanel; }
+    public EliminarPeliculaPanel getEliminarPanel() { return eliminarPanel; }
+    
+    public void mostrarPanel(String nombre) {
+        CardLayout cl = (CardLayout) cardPanel.getLayout();
+        cl.show(cardPanel, nombre);
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.

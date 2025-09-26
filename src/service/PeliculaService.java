@@ -2,6 +2,7 @@ package service;
 
 import dao.PeliculaDAO;
 import java.time.Year;
+import java.util.List;
 import model.Pelicula;
 
 /**
@@ -47,6 +48,9 @@ public class PeliculaService {
         if (p.getTitulo() == null || p.getTitulo().isBlank()) {
             throw new IllegalArgumentException("El título es obligatorio.");
         }
+        if (p.getTitulo().length() > 100){
+            throw new IllegalArgumentException("El título no puede exceder 100 caracteres");
+        }
         if (p.getDirector() == null || p.getDirector().isBlank()) {
             throw new IllegalArgumentException("El director es obligatorio.");
         }
@@ -68,5 +72,67 @@ public class PeliculaService {
             throw new IllegalArgumentException("Ya existe una película con el mismo TÍTULO y AÑO.");
         }
     }
-
+    
+    public Pelicula findById(int id) throws Exception{
+        if(id <= 0){
+            throw new IllegalArgumentException("ID inválido.");
+        }
+        
+        Pelicula pelicula = dao.findById(id);
+        if(pelicula == null){
+            throw new IllegalArgumentException("No se encontró la pelicula con ID: " + id);
+        }
+        return pelicula;
+    }
+    
+    public List<Pelicula> findAll() throws Exception{
+        return dao.findAll();
+    }
+    
+    public List<Pelicula> findByTitle(String query) throws Exception{
+        if(query == null || query.trim().isEmpty()){
+            throw new IllegalArgumentException("El término de búsqueda no puede estar vacío.");
+        }
+        return dao.findByTitleLike(query.trim());
+    }
+    
+    public void update(Pelicula p) throws Exception{
+        // Validaciones similares a add()
+        if(p.getId() == null || p.getId() <= 0){
+            throw new IllegalArgumentException("ID de película inválido.");
+        }
+        if(p.getTitulo() == null || p.getTitulo().isBlank()){
+            throw new IllegalArgumentException("El titulo es obligatorio.");
+        }
+        if(p.getDirector() == null || p.getDirector().isBlank()){
+            throw new IllegalArgumentException("El director es obligatorio.");
+        }
+        int currentMax = Year.now().getValue() + 1;
+        if(p.getAnio() < 1900 || p.getAnio() > currentMax){
+            throw new IllegalArgumentException("El año debe estar entre 1900 y " + currentMax + ".");
+        }
+        if(p.getDuracion() < 1 || p.getDuracion() > 999){
+            throw new IllegalArgumentException("La duración debe estar entre 1 y 999.");
+        }
+        
+        try {
+            dao.update(p);
+        } catch (java.sql.SQLIntegrityConstraintViolationException dup) {
+            throw new IllegalArgumentException("Ya existe otra película con el mismo Título y Año.");
+        }
+    }
+    
+    public void delete(int id) throws Exception{
+        if(id <= 0){
+            throw new IllegalArgumentException("ID inválido.");
+        }
+        
+        // Verificar que la película existe antes de eliminar
+        Pelicula pelicula = dao.findById(id);
+        if(pelicula == null){
+            throw new IllegalArgumentException("No se encontró la película con ID: " + id);
+        }
+        
+        dao.delete(id);
+    }
 }

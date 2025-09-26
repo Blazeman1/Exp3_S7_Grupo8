@@ -1,7 +1,10 @@
 package dao;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 import model.Pelicula;
+import model.Genero;
 
 /**
  * Implementación concreta del DAO para la entidad Película
@@ -36,11 +39,11 @@ public class PeliculaDAO implements IPeliculaDAO {
     @Override
     public int create(Pelicula p) throws SQLException {
     final String sql =
-        "INSERT INTO `Cine_DB`.`Cartelera` (`titulo`,`director`,`anio`,`duracion`,`genero`) VALUES (?,?,?,?,?)";
+        "INSERT INTO Cartelera (titulo, director, anio, duracion, genero) VALUES (?,?,?,?,?)";
 
     try (Connection cn = DatabaseConnection.get();
          // Opción A: pedir las keys por nombre de columna (más fiable en MariaDB)
-         PreparedStatement ps = cn.prepareStatement(sql, new String[] {"id"})) {
+         PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
         // Establece parámetros del PreparedStatement
         ps.setString(1, p.getTitulo());
@@ -71,8 +74,108 @@ public class PeliculaDAO implements IPeliculaDAO {
             throw new SQLException("No se pudo recuperar el ID generado.");
         }
         return newId;
+        }
     }
-}
-    // En próximas entregas se abordarán el resto de acciones para interactuar con la data
     
+    @Override
+    public Pelicula findById(int id) throws SQLException{
+        final String sql = "SELECT * FROM Cartelera WHERE id = ?";
+        
+        try(Connection cn = DatabaseConnection.get();
+                PreparedStatement ps = cn.prepareStatement(sql)){
+            
+            ps.setInt(1, id);
+            try(ResultSet rs = ps.executeQuery()){
+                if(rs.next()){
+                    return resultSetToPelicula(rs);
+                }
+            }
+        }
+        return null;
+    }
+    
+    @Override
+    public List<Pelicula> findAll() throws SQLException{
+        final String sql = "SELECT * FROM Cartelera ORDER BY titulo";
+        List<Pelicula> peliculas = new ArrayList<>();
+        
+        try(Connection cn = DatabaseConnection.get();
+                Statement st = cn.createStatement();
+                ResultSet rs = st.executeQuery(sql)){
+            
+            while(rs.next()){
+                peliculas.add(resultSetToPelicula(rs));
+            }
+        }
+        return peliculas;
+    }
+    
+    @Override
+    public List<Pelicula> findByTitleLike(String query) throws SQLException{
+        final String sql = "SELECT * FROM Cartelera WHERE titulo LIKE ? ORDER BY titulo";
+        
+        List<Pelicula> peliculas = new ArrayList<>();
+        
+        try(Connection cn = DatabaseConnection.get();
+                PreparedStatement ps = cn.prepareStatement(sql)){
+            
+            ps.setString(1, "%" + query + "%");
+            try(ResultSet rs = ps.executeQuery()){
+                while(rs.next()){
+                    peliculas.add(resultSetToPelicula(rs));
+                }
+            }
+        }
+        return peliculas;
+    }
+    
+    @Override
+    public void update(Pelicula p) throws SQLException{
+        final String sql ="UPDATE Cartelera SET titulo = ?, director = ?, anio = ?, duracion = ?, genero = ? WHERE id = ?";
+        
+        try(Connection cn = DatabaseConnection.get();
+                PreparedStatement ps = cn.prepareStatement(sql)){
+            
+            ps.setString(1, p.getTitulo());
+            ps.setString(2, p.getDirector());
+            ps.setInt(3, p.getAnio());
+            ps.setInt(4, p.getDuracion());
+            ps.setString(5,p.getGenero().name());
+            ps.setInt(6, p.getId());
+            
+            int affectedRows = ps.executeUpdate();
+            if (affectedRows == 0){
+                throw new SQLException("No se encontró la película con ID: " + p.getId());
+            }
+        }
+    }
+    
+    @Override
+    public void delete(int id) throws SQLException{
+        final String sql = "DELETE FROM Cartelera WHERE id = ?";
+        
+        try(Connection cn = DatabaseConnection.get();
+                PreparedStatement ps = cn.prepareStatement(sql)){
+            
+            ps.setInt(1, id);
+            int affectedRows = ps.executeUpdate();
+            if(affectedRows == 0){
+                throw new SQLException("No se encontró la película con ID: " + id);
+            }
+        }
+    }
+    
+    /**
+     * Convierte un ResultSet a objeto Película
+     */
+    private Pelicula resultSetToPelicula(ResultSet rs) throws SQLException{
+        return new Pelicula(
+            rs.getInt("id"),
+            rs.getString("titulo"),
+            rs.getString("director"),
+            rs.getInt("anio"),
+            rs.getInt("duracion"),
+            Genero.valueOf(rs.getString("genero"))
+        );
+    }
 }
