@@ -24,7 +24,7 @@ public final class DatabaseConnection {
     // Configuración de conexión a la base de datos
     private static final String URL = "jdbc:mysql://localhost:3306/Cine_DB";
     private static final String USER = "root";
-    private static final String PASS = "";
+    private static final String PASS = "root";
 
     // Constructor privado para evitar instanciación
     private DatabaseConnection(){}
