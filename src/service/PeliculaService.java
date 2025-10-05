@@ -135,4 +135,63 @@ public class PeliculaService {
         
         dao.delete(id);
     }
+    
+    public List<Pelicula> findByGenero(String genero) throws Exception{
+        if(genero == null || genero.trim().isEmpty()){
+            throw new IllegalArgumentException("El género no puede estar vacío");
+        }
+        return dao.findByGenero(genero);
+    }
+    
+    public List<Pelicula> findByRangoAnios(int anioDesde, int anioHasta) throws Exception{
+        int currentMax = Year.now().getValue();
+        if(anioDesde < 1900 || anioHasta > currentMax || anioDesde > anioHasta){
+            throw new IllegalArgumentException("Rango de años inválido. Debe estar entre 1900 y " + currentMax);
+        }
+        return dao.findByRangoAnios(anioDesde, anioHasta);
+    }
+    
+    public List<Pelicula> findByGeneroAndRangoAnios(String genero, int anioDesde, int anioHasta) throws Exception{
+        if(genero == null || genero.trim().isEmpty()){
+            throw new IllegalArgumentException("El género no puede estar vacío");
+        }
+        
+        int currentMax = Year.now().getValue();
+        if(anioDesde < 1900 || anioHasta > currentMax || anioDesde > anioHasta){
+            throw new IllegalArgumentException("Rango de años inválido. Debe estar entre 1900 y " + currentMax);
+        }
+        
+        return dao.findByGeneroAndRangoAnios(genero, anioDesde, anioHasta);
+    }
+    
+    // Método General para filtrado flexible
+    public List<Pelicula> findWithFilters(String genero, Integer anioDesde, Integer anioHasta) throws Exception{
+        // Validar parámetros
+        if(anioDesde != null && anioHasta != null && anioDesde > anioHasta){
+            throw new IllegalArgumentException("El año 'desde' no puede ser mayor al año 'hasta'.");
+        }
+        
+        // Casi 1: Sin filtros - devolver todo
+        if((genero == null || genero.isEmpty()) && anioDesde == null && anioHasta == null){
+            return dao.findAll();
+        }
+        
+        // Caso 2: Solo filtro por género
+        if(genero != null && !genero.isEmpty() && anioDesde == null && anioHasta == null){
+            return dao.findByGenero(genero);
+        }
+        
+        // Caso 3: Solo filtro por rango de años
+        if((genero == null || genero.isEmpty()) && anioDesde != null && anioHasta != null){
+            return dao.findByRangoAnios(anioDesde, anioHasta);
+        }
+        
+        // Caso 4: Ambos filtros
+        if(genero != null && !genero.isEmpty() && anioDesde != null && anioHasta != null){
+            return dao.findByGeneroAndRangoAnios(genero, anioDesde, anioHasta);
+        }
+        
+        // Caso por defecto. devolver todo
+        return dao.findAll();
+    }
 }

@@ -28,11 +28,15 @@ public interface IPeliculaDAO {
 
     int create(Pelicula p) throws SQLException;
     
-// Funcionalidades a extender
+    // Funcionalidades a extender
     Pelicula findById(int id) throws SQLException;
     List<Pelicula> findAll() throws SQLException;
     List<Pelicula> findByTitleLike(String query) throws SQLException;
     void update(Pelicula p) throws SQLException;
     void delete(int id) throws SQLException;
     
+    // Métodos para filtros
+    List<Pelicula> findByGenero(String genero) throws SQLException;
+    List<Pelicula> findByRangoAnios(int anioDesde, int anioHasta) throws SQLException;
+    List<Pelicula> findByGeneroAndRangoAnios(String genero, int anioDesde, int anioHasta) throws SQLException;
 }

@@ -165,6 +165,62 @@ public class PeliculaDAO implements IPeliculaDAO {
         }
     }
     
+    @Override
+    public List<Pelicula> findByGenero(String genero) throws SQLException{
+        final String sql = "SELECT * FROM Cartelera WHERE genero = ? ORDER BY titulo";
+        
+        List<Pelicula> peliculas = new ArrayList<>();
+        
+        try(Connection cn = DatabaseConnection.get();
+                PreparedStatement ps = cn.prepareStatement(sql)){
+            ps.setString(1, genero);
+            try(ResultSet rs = ps.executeQuery()){
+                while(rs.next()){
+                    peliculas.add(resultSetToPelicula(rs));
+                }
+            }
+        }
+        return peliculas;
+    }
+    
+    @Override
+    public List<Pelicula> findByRangoAnios(int anioDesde, int anioHasta) throws SQLException{
+        final String sql = "SELECT * FROM Cartelera WHERE anio BETWEEN ? AND ? ORDER BY titulo";
+        
+        List<Pelicula> peliculas = new ArrayList<>();
+        try(Connection cn = DatabaseConnection.get();
+                PreparedStatement ps = cn.prepareStatement(sql)){
+            ps.setInt(1, anioDesde);
+            ps.setInt(2, anioHasta);
+            try(ResultSet rs = ps.executeQuery()){
+                while(rs.next()){
+                    peliculas.add(resultSetToPelicula(rs));
+                }
+            }
+        }
+        return peliculas;
+    }
+    
+    @Override
+    public List<Pelicula> findByGeneroAndRangoAnios(String genero, int anioDesde, int anioHasta) throws SQLException{
+        final String sql = "SELECT * FROM Cartelera WHERE genero = ? AND anio BETWEEN ? AND ? ORDER BY titulo";
+        
+        List<Pelicula> peliculas = new ArrayList<>();
+        
+        try(Connection cn = DatabaseConnection.get();
+                PreparedStatement ps = cn.prepareStatement(sql)){
+            ps.setString(1, genero);
+            ps.setInt(2, anioDesde);
+            ps.setInt(3, anioHasta);
+            try(ResultSet rs = ps.executeQuery()){
+                while(rs.next()){
+                    peliculas.add(resultSetToPelicula(rs));
+                }
+            }
+        }
+        return peliculas;
+    }
+    
     /**
      * Convierte un ResultSet a objeto Película
      */

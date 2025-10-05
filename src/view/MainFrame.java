@@ -32,6 +32,7 @@ public class MainFrame extends javax.swing.JFrame {
     private final PeliculaFormPanel formPanel = new PeliculaFormPanel();
     private final ModificarPeliculaPanel modificarPanel = new ModificarPeliculaPanel();
     private final EliminarPeliculaPanel eliminarPanel = new EliminarPeliculaPanel();
+    private final ListarPeliculaPanel listarPanel = new ListarPeliculaPanel();
     
     private final JPanel cardPanel = new JPanel(new CardLayout());
 
@@ -48,7 +49,7 @@ public class MainFrame extends javax.swing.JFrame {
     public MainFrame() {
         super("Gestión Cine Magenta");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(800, 500);
+        setSize(900, 600);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
         
@@ -56,12 +57,13 @@ public class MainFrame extends javax.swing.JFrame {
         cardPanel.add(formPanel, "AGREGAR");
         cardPanel.add(modificarPanel, "MODIFICAR");
         cardPanel.add(eliminarPanel, "ELIMINAR");
+        cardPanel.add(listarPanel, "LISTAR");
 
         // Toolbar (los no requeridos quedan deshabilitados/comentados)
         toolbar.add(btnAgregar);
         toolbar.add(btnModificar);   btnModificar.setEnabled(true); btnModificar.setToolTipText("Disponible en la siguiente entrega");
         toolbar.add(btnEliminar);    btnEliminar.setEnabled(true);  btnEliminar.setToolTipText("Disponible en la siguiente entrega");
-        toolbar.add(btnListar);      btnListar.setEnabled(false);    btnListar.setToolTipText("Disponible en la siguiente entrega");
+        toolbar.add(btnListar);      btnListar.setEnabled(true);    btnListar.setToolTipText("Disponible en la siguiente entrega");
         toolbar.add(btnBuscar);      btnBuscar.setEnabled(false);    btnBuscar.setToolTipText("Disponible en la siguiente entrega");
 
         add(toolbar, BorderLayout.NORTH);
@@ -85,6 +87,7 @@ public class MainFrame extends javax.swing.JFrame {
     
     public ModificarPeliculaPanel getModificarPanel() { return modificarPanel; }
     public EliminarPeliculaPanel getEliminarPanel() { return eliminarPanel; }
+    public ListarPeliculaPanel getListarPanel() { return listarPanel; }
     
     public void mostrarPanel(String nombre) {
         CardLayout cl = (CardLayout) cardPanel.getLayout();

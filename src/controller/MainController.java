@@ -46,6 +46,26 @@ public class MainController {
         // Mostrar el panel de agregar por defecto al iniciar
         view.mostrarPanel("AGREGAR");
         view.getFormPanel().clear();
+        
+        // Precargar datos para el panel de listar (opcional)
+        precargarDatosListar();
+    }
+
+    private void precargarDatosListar() {
+        // Esto se ejecuta en segundo plano para no bloquear la UI
+        SwingWorker<Void, Void> worker = new SwingWorker<>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                try {
+                    List<Pelicula> peliculas = service.findAll();
+                    SwingUtilities.invokeLater(() -> cargarPeliculasEnTabla(peliculas));
+                } catch (Exception ex) {
+                    System.err.println("Error al precargar datos: " + ex.getMessage());
+                }
+                return null;
+            }
+        };
+        worker.execute();
     }
     
     /**
@@ -73,6 +93,18 @@ public class MainController {
             view.mostrarPanel("ELIMINAR");
             view.getEliminarPanel().limpiarFormulario();
         });
+        
+        // Botón "Listar" - Mostrar panel de listar películas
+        view.getBtnListar().addActionListener(e -> {
+            view.mostrarPanel("LISTAR");
+            onListar(); // Cargar datos automáticamente al mostrar el panel
+        });
+        
+        // Listeners para el panel de listar
+        ListarPeliculaPanel listarPanel = view.getListarPanel();
+        listarPanel.getBtnActualizar().addActionListener(e -> onListar());
+        listarPanel.getBtnAplicarFiltros().addActionListener(e -> onAplicarFiltros());
+        listarPanel.getBtnLimpiarFiltros().addActionListener(e -> onLimpiarFiltros());
 
         // Agregar película
         view.getFormPanel().getBtnGuardar().addActionListener(e -> onSave());
@@ -343,4 +375,73 @@ public class MainController {
             JOptionPane.showMessageDialog(view, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
+    
+    private void onListar() {
+        try {
+            List<Pelicula> peliculas = service.findAll();
+            cargarPeliculasEnTabla(peliculas);
+            JOptionPane.showMessageDialog(view, 
+                    "Lista actualizada correctamente." + peliculas.size() + " películas encontradas.",
+                    "Éxito",JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(view, "Error al cargar las películas: " + ex.getMessage(), 
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void onAplicarFiltros() {
+        try {
+            ListarPeliculaPanel panel = view.getListarPanel();
+            String genero = panel.getFiltroGenero();
+            int anioDesde = panel.getFiltroAnioDesde();
+            int anioHasta = panel.getFiltroAnioHasta();
+            
+            // Validar rango de años
+            if (anioDesde > anioHasta) {
+                JOptionPane.showMessageDialog(view, "El año 'desde' no puede ser mayor al año 'hasta'.", 
+                        "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            // Usar mpetodo de servicio que aplica filtros en la base de datos
+            List<Pelicula> peliculasFiltradas;
+            
+            if(genero == null){
+                // Solo filtro por años
+                peliculasFiltradas = service.findByRangoAnios(anioDesde, anioHasta);
+            }else{
+                // Filtro por género y años
+                peliculasFiltradas = service.findByGeneroAndRangoAnios(genero, anioDesde, anioHasta);
+            }
+            
+            cargarPeliculasEnTabla(peliculasFiltradas);
+            
+            // Mostrar mensaje con resultados
+            String mensaje = "Filtros aplicados. Se encontraron " + peliculasFiltradas.size() + " películas.";
+            if(genero != null){
+                mensaje += "\nGénero: " + genero;
+            }
+            mensaje += "\nAños: " + anioDesde + " - " + anioHasta;
+            
+            JOptionPane.showMessageDialog(view, mensaje, 
+                    "Filtros aplicados.", JOptionPane.INFORMATION_MESSAGE);
+            
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(view, "Error al aplicar filtros: " + ex.getMessage(), 
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void onLimpiarFiltros(){
+        ListarPeliculaPanel panel = view.getListarPanel();
+        panel.limpiarFiltros();
+        // Recargar la lista completa después de limpiar filtros
+        onListar();
+    }
+    
+    private void cargarPeliculasEnTabla(List<Pelicula> peliculas) {
+        ListarPeliculaPanel panel = view.getListarPanel();
+        panel.cargarPeliculasEnTabla(peliculas);
+    }
+    
 }
